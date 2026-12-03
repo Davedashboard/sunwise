@@ -20,7 +20,7 @@ There's no public BBC Weather API (it was retired years ago). This app uses **[O
 - Geocoding API for place search
 - [Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api) (ERA5 reanalysis) for the History tab — 1940 to about 5 days ago
 
-The Map tab uses [Leaflet](https://leafletjs.com/) (loaded from cdnjs the first time the tab opens) with CARTO basemap tiles built on OpenStreetMap data. Weather for all visible pins is fetched in one Open-Meteo request and cached for 30 minutes.
+The Map tab uses [Leaflet](https://leafletjs.com/) (loaded from cdnjs the first time the tab opens) with the standard OpenStreetMap tiles (no API key; darkened with a CSS filter in dark mode). Pins that would overlap are hidden, keeping the bigger place. Weather for all visible pins is fetched in one Open-Meteo request and cached for 30 minutes.
 
 Licence: CC BY 4.0. Attribution is shown in the footer. The free tier is for **non-commercial** use. Commercial use needs a paid Open-Meteo plan.
 

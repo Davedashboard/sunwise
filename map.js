@@ -1,5 +1,5 @@
 /* Sunwise – Map tab
- * Scrollable map (Leaflet + CARTO/OpenStreetMap tiles) with weather pins for major cities and towns.
+ * Scrollable map (Leaflet + OpenStreetMap tiles) with weather pins for major cities and towns.
  * Pins appear as you zoom in (cities first, then towns). Tap a pin, or anywhere on the map, for a 7-day forecast.
  * Weather for every visible pin comes from one batched Open-Meteo request.
  */
@@ -276,12 +276,24 @@
     return L.divIcon({ className: 'wx-pin-wrap', html: pinHtml(place, fresh(place)), iconSize: null });
   }
 
+  // Rough on-screen size of a pin, used to stop pins overlapping
+  const pinBox = (p, pt) => { const w = 44 + p.name.length * 6.5, h = 26; return { x1: pt.x - w / 2, x2: pt.x + w / 2, y1: pt.y - h / 2, y2: pt.y + h / 2 }; };
+  const overlaps = (a, b) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
+
   function visiblePlaces() {
     const z = map.getZoom(), b = map.getBounds().pad(0.15);
-    return PLACES
+    const candidates = PLACES
       .filter((p) => z >= TIER_ZOOM[p.tier] && b.contains([p.latitude, p.longitude]))
-      .sort((a, b2) => a.tier - b2.tier)
-      .slice(0, MAX_PINS);
+      .sort((a, b2) => a.tier - b2.tier);
+    // Greedy: bigger places first, skip any pin that would sit on top of one already placed
+    const placed = [], boxes = [];
+    for (const p of candidates) {
+      const box = pinBox(p, map.latLngToContainerPoint([p.latitude, p.longitude]));
+      if (boxes.some((o) => overlaps(o, box))) continue;
+      placed.push(p); boxes.push(box);
+      if (placed.length >= MAX_PINS) break;
+    }
+    return placed;
   }
 
   function refresh() {
@@ -389,15 +401,11 @@
       .setView([start.latitude, start.longitude], 6);
     map.attributionControl.setPrefix(false);
 
-    const dark = window.matchMedia('(prefers-color-scheme: dark)');
-    const tileUrl = () => dark.matches
-      ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-      : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-    tiles = L.tileLayer(tileUrl(), {
-      subdomains: 'abcd', maxZoom: 19,
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a> · Weather <a href="https://open-meteo.com/">Open-Meteo</a>',
+    // OpenStreetMap standard tiles (no API key). In dark mode they're darkened with a CSS filter.
+    tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, className: 'osm-tiles',
+      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Weather <a href="https://open-meteo.com/">Open-Meteo</a>',
     }).addTo(map);
-    if (dark.addEventListener) dark.addEventListener('change', () => tiles.setUrl(tileUrl()));
 
     map.on('moveend zoomend', scheduleRefresh);
     // Tap anywhere that isn't a pin to get the forecast for that exact spot

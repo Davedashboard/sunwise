@@ -96,12 +96,25 @@
       <p class="disclaimer">Historic data comes from weather reanalysis (ERA5). It is available from 1940 up to about 5 days ago. Values are for a grid cell around the city, so they can differ slightly from a local weather station.</p>
     </section>
 
+    <!-- MAP -->
+    <section id="view-map" class="view hidden">
+      <div id="mapWrap" class="map-wrap">
+        <div id="map" class="map" aria-label="Weather map"></div>
+        <div id="mapDays" class="map-days" role="tablist" aria-label="Map day"></div>
+        <div id="mapStatus" class="map-status hidden"></div>
+      </div>
+      <div id="placeSheet" class="place-sheet hidden" role="dialog" aria-label="Place forecast">
+        <div id="placeBody" class="place-inner"></div>
+      </div>
+    </section>
+
     <div id="status" class="status hidden"></div>
   </main>
 
   <nav class="tabbar">
     <button class="tab active" data-view="weather"><span>🌦️</span>Weather</button>
     <button class="tab" data-view="uv"><span>🔆</span>UV index</button>
+    <button class="tab" data-view="map"><span>🗺️</span>Map</button>
     <button class="tab" data-view="safety"><span>🧴</span>Sun safety</button>
     <button class="tab" data-view="history"><span>🕰️</span>History</button>
   </nav>
@@ -109,5 +122,6 @@
   <footer class="credit">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0)</footer>
 
   <script src="app.js"></script>
+  <script src="map.js"></script>
 </body>
 </html>

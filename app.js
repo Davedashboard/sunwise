@@ -514,8 +514,9 @@
   }
 
   function render() {
-    $('#dayStripWrap').classList.toggle('hidden', state.view === 'history');
+    $('#dayStripWrap').classList.toggle('hidden', state.view === 'history' || state.view === 'map');
     if (state.view === 'history') { renderHistory(); return; }
+    if (state.view === 'map') { $('#locName').textContent = locLabel(state.loc); return; }
     if (!state.data) return;
     $('#locName').textContent = locLabel(state.loc);
     renderDayStrip();
@@ -548,9 +549,10 @@
   function switchView(v) {
     state.view = v;
     document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.view === v));
-    ['weather', 'uv', 'safety', 'history'].forEach((k) => $('#view-' + k).classList.toggle('hidden', k !== v));
+    ['weather', 'uv', 'safety', 'history', 'map'].forEach((k) => $('#view-' + k).classList.toggle('hidden', k !== v));
     render();
     if (v === 'history') loadHistory();
+    if (window.SunwiseMap) { if (v === 'map') window.SunwiseMap.show(); else window.SunwiseMap.hide(); }
     window.scrollTo({ top: 0 });
   }
 
@@ -616,6 +618,11 @@
       { timeout: 10000 },
     );
   });
+
+  // ---------- Shared with map.js ----------
+  window.SunwiseShared = { wx, uvBand, esc, round, compass };
+  window.sunwiseCurrentLoc = () => state.loc;
+  window.sunwiseSetLocation = (loc) => { state.loc = loc; store.set('loc', loc); state.dayIdx = 0; switchView('weather'); load(); };
 
   load();
 })();

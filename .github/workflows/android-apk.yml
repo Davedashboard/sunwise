@@ -26,7 +26,7 @@ jobs:
       - name: Copy web app into Android assets
         run: |
           mkdir -p android/app/src/main/assets/www
-          cp index.html styles.css app.js manifest.json *.svg *.png android/app/src/main/assets/www/
+          cp index.html styles.css app.js map.js manifest.json *.svg *.png android/app/src/main/assets/www/
 
       - name: Build APK
         working-directory: android

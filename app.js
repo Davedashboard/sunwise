@@ -514,9 +514,9 @@
   }
 
   function render() {
-    $('#dayStripWrap').classList.toggle('hidden', state.view === 'history' || state.view === 'map');
+    $('#dayStripWrap').classList.toggle('hidden', ['history', 'map', 'top'].includes(state.view));
     if (state.view === 'history') { renderHistory(); return; }
-    if (state.view === 'map') { $('#locName').textContent = locLabel(state.loc); return; }
+    if (state.view === 'map' || state.view === 'top') { $('#locName').textContent = locLabel(state.loc); return; }
     if (!state.data) return;
     $('#locName').textContent = locLabel(state.loc);
     renderDayStrip();
@@ -549,9 +549,10 @@
   function switchView(v) {
     state.view = v;
     document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.view === v));
-    ['weather', 'uv', 'safety', 'history', 'map'].forEach((k) => $('#view-' + k).classList.toggle('hidden', k !== v));
+    ['weather', 'uv', 'safety', 'history', 'map', 'top'].forEach((k) => $('#view-' + k).classList.toggle('hidden', k !== v));
     render();
     if (v === 'history') loadHistory();
+    if (v === 'top' && window.SunwiseTop) window.SunwiseTop.show();
     if (window.SunwiseMap) { if (v === 'map') window.SunwiseMap.show(); else window.SunwiseMap.hide(); }
     window.scrollTo({ top: 0 });
   }

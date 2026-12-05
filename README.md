@@ -93,3 +93,8 @@ Every push to `main` builds an Android APK with GitHub Actions (`.github/workflo
 Download the latest: https://github.com/Davedashboard/sunwise/releases/latest/download/sunwise.apk
 
 The `android/` folder is a small WebView wrapper. The web files are copied into it at build time, so the app and the website stay identical. It's signed with a fixed key that's committed to the repo, so new builds install over old ones. That's fine for sideloading but not for the Play Store.
+
+
+## Top spots
+
+The **Top spots** tab ranks a fixed list of cities and holiday spots by **best weather** (sunshine, no rain, warmth), **hottest** or **highest UV**, for **Europe** (including the Canaries, Madeira, the Balearics, Cyprus, Malta and the Turkish coast), **North Africa**, both together, or **UK & Ireland**. You can rank for any of the next 7 days or the 7-day average. It is a plain ranking from Open-Meteo forecasts, with no AI. Tap a result to open its full forecast.

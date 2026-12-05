@@ -108,6 +108,28 @@
       </div>
     </section>
 
+    <!-- TOP SPOTS -->
+    <section id="view-top" class="view hidden">
+      <div class="card">
+        <h2>Top spots</h2>
+        <p class="muted">Find the best weather, hottest or highest-UV places. Europe includes the Canaries, Madeira, the Balearics, Cyprus, Malta and the Turkish coast. North Africa includes Cape Verde. Tap a place for its full forecast.</p>
+        <div class="top-form">
+          <label>Find
+            <select id="topMode" class="hist-input"></select>
+          </label>
+          <label>Where
+            <select id="topRegion" class="hist-input"></select>
+          </label>
+          <label class="wide">When
+            <select id="topDay" class="hist-input"></select>
+          </label>
+        </div>
+      </div>
+      <div id="topStatus" class="status hidden"></div>
+      <ul id="topList" class="top-list"></ul>
+      <p class="disclaimer">Ranks a fixed list of cities and holiday spots, not every town. "Best weather" scores sunshine, chance of rain and warmth (warm-but-not-scorching scores highest). Forecasts further ahead are less certain.</p>
+    </section>
+
     <div id="status" class="status hidden"></div>
   </main>
 
@@ -115,6 +137,7 @@
     <button class="tab active" data-view="weather"><span>🌦️</span>Weather</button>
     <button class="tab" data-view="uv"><span>🔆</span>UV index</button>
     <button class="tab" data-view="map"><span>🗺️</span>Map</button>
+    <button class="tab" data-view="top"><span>🏆</span>Top spots</button>
     <button class="tab" data-view="safety"><span>🧴</span>Sun safety</button>
     <button class="tab" data-view="history"><span>🕰️</span>History</button>
   </nav>
@@ -123,5 +146,6 @@
 
   <script src="app.js"></script>
   <script src="map.js"></script>
+  <script src="finder.js"></script>
 </body>
 </html>

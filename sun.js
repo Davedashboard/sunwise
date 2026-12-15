@@ -1,33 +1,15 @@
 /* Sunwise – Sunrise & sunset tab
- * Works out sunrise, sunset and day length on the device (NOAA solar equations), so any month
- * is available, not just the 14 forecast days. Only the place's time zone comes from Open-Meteo.
+ * Data: sunrisesunset.io (https://sunrisesunset.io/api/) – free, no API key, CORS-enabled, needs a visible link back.
+ * It covers any month, where the Open-Meteo forecast stops at about two weeks.
  */
 (() => {
   'use strict';
 
   const $ = (s) => document.querySelector(s);
-  const DAY = 864e5, MIN = 6e4, RAD = Math.PI / 180;
+  const DAY = 864e5, MIN = 6e4;
   const NEXT30 = 'next30';
-  const ui = { loc: null, range: null };
-
-  // ---------- Solar maths (NOAA) ----------
-  function solar(ms) {
-    const t = (ms / DAY + 2440587.5 - 2451545) / 36525; // Julian centuries since J2000
-    const L0 = (280.46646 + t * (36000.76983 + t * 0.0003032)) % 360;
-    const M = 357.52911 + t * (35999.05029 - 0.0001537 * t);
-    const e = 0.016708634 - t * (0.000042037 + 0.0000001267 * t);
-    const C = Math.sin(M * RAD) * (1.914602 - t * (0.004817 + 0.000014 * t))
-      + Math.sin(2 * M * RAD) * (0.019993 - 0.000101 * t) + Math.sin(3 * M * RAD) * 0.000289;
-    const om = 125.04 - 1934.136 * t;
-    const lambda = L0 + C - 0.00569 - 0.00478 * Math.sin(om * RAD);
-    const eps = 23 + (26 + (21.448 - t * (46.815 + t * (0.00059 - t * 0.001813))) / 60) / 60 + 0.00256 * Math.cos(om * RAD);
-    const decl = Math.asin(Math.sin(eps * RAD) * Math.sin(lambda * RAD));
-    const y = Math.tan((eps / 2) * RAD) ** 2;
-    const eqTime = 4 / RAD * (y * Math.sin(2 * L0 * RAD) - 2 * e * Math.sin(M * RAD)
-      + 4 * e * y * Math.sin(M * RAD) * Math.cos(2 * L0 * RAD)
-      - 0.5 * y * y * Math.sin(4 * L0 * RAD) - 1.25 * e * e * Math.sin(2 * M * RAD));
-    return { decl, eqTime };
-  }
+  const ui = { loc: null, range: null, today: null };
+  let turn = 0;
 
   // ---------- Time zones ----------
   const fmtCache = {};
@@ -40,36 +22,59 @@
     return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(ms / 1000) * 1000;
   }
 
-  /** day = UTC midnight standing for a calendar date at the place. */
-  function sunDay(day, loc, tz) {
-    const { latitude: lat, longitude: lon } = loc;
-    const midday = day + DAY / 2 - offsetMs(day + DAY / 2, tz); // 12:00 local, as a UTC instant
-    // Solar noon nearest to local midday, so places far from their zone's meridian get the right date
-    let noon = day + (720 - 4 * lon - solar(midday).eqTime) * MIN;
-    noon += Math.round((midday - noon) / DAY) * DAY;
+  // ---------- API (sunrisesunset.io) ----------
+  // Fetched half a year at a time. Times for a date never change, so they are kept on the device.
+  const iso = (day) => new Date(day).toISOString().slice(0, 10);
+  const KEEP = 12, STORE = 'sunwise:sunTimes';
+  const blocks = new Map(); // key -> Promise<{ tz, days: { '2026-12-15': [sunrise, sunset, length, status, offset] } }>
+  const readStore = () => { try { return JSON.parse(localStorage.getItem(STORE)) || []; } catch { return []; } };
 
-    const event = (sign) => {
-      let t = noon;
-      for (let i = 0; i < 4; i++) {
-        const s = solar(t);
-        const c = (Math.cos(90.833 * RAD) - Math.sin(lat * RAD) * Math.sin(s.decl)) / (Math.cos(lat * RAD) * Math.cos(s.decl));
-        if (c < -1) return 'up';
-        if (c > 1) return 'down';
-        const transit = noon + (solar(noon).eqTime - s.eqTime) * MIN;
-        t = transit + sign * (Math.acos(c) / RAD) * 4 * MIN;
-      }
-      return t;
-    };
-    const rise = event(-1), set = event(1);
-    const out = { day, offset: offsetMs(midday, tz) };
-    if (typeof rise === 'string' || typeof set === 'string') {
-      out.polar = typeof rise === 'string' ? rise : set;
+  async function fetchBlock(key, loc, start, end) {
+    const saved = readStore().find((x) => x.key === key);
+    if (saved) return saved;
+    const p = new URLSearchParams({ lat: loc.latitude, lng: loc.longitude, date_start: start, date_end: end, formatted: 0, elevation: 'false' });
+    const res = await fetch('https://api.sunrisesunset.io/json?' + p);
+    if (!res.ok) throw new Error('Sunrise request failed (' + res.status + ')');
+    const json = await res.json();
+    if (json.status !== 'OK' || !Array.isArray(json.results) || !json.results.length) throw new Error('Sunrise request failed (' + json.status + ')');
+    const block = { key, tz: json.tzid, days: {} };
+    json.results.forEach((r) => { block.days[r.date] = [r.sunrise, r.sunset, r.day_length, r.sun_status, r.utc_offset]; });
+    try { localStorage.setItem(STORE, JSON.stringify([block, ...readStore().filter((x) => x.key !== key)].slice(0, KEEP))); } catch { /* ignore */ }
+    return block;
+  }
+
+  function blockFor(loc, day) {
+    const d = new Date(day), y = d.getUTCFullYear(), first = d.getUTCMonth() < 6;
+    const key = `${loc.latitude},${loc.longitude},${y}${first ? 'a' : 'b'}`;
+    if (!blocks.has(key)) {
+      const req = fetchBlock(key, loc, first ? `${y}-01-01` : `${y}-07-01`, first ? `${y}-06-30` : `${y}-12-31`);
+      req.catch(() => blocks.delete(key)); // let a retry ask again
+      blocks.set(key, req);
+    }
+    return blocks.get(key);
+  }
+
+  /** Every day from start to end; day = UTC midnight standing for a calendar date at the place. */
+  async function loadDays(loc, start, end) {
+    const got = await Promise.all([...new Set([blockFor(loc, start), blockFor(loc, end)])]);
+    const all = Object.assign({}, ...got.map((g) => g.days)), out = [];
+    for (let day = start; day <= end; day += DAY) out.push(toDay(day, all[iso(day)]));
+    return out;
+  }
+
+  function toDay(day, row) {
+    if (!row) return { day, offset: null, missing: true };
+    const [rise, set, length, status, offset] = row;
+    const out = { day, offset: offset * MIN };
+    if (status === 'midnight_sun' || status === 'polar_night') {
+      out.polar = status === 'midnight_sun' ? 'up' : 'down';
       out.length = out.polar === 'up' ? DAY : 0;
       return out;
     }
-    // Minutes after the date's midnight on the local clock (can be < 0 or > 1440 near the Arctic)
-    const local = (t) => Math.round((t + offsetMs(t, tz) - day) / MIN);
-    return Object.assign(out, { rise: local(rise), set: local(set), length: set - rise });
+    if (!rise || !set) { out.missing = true; return out; }
+    // Minutes after the date's midnight on the local clock (over 1440 when sunset is after midnight)
+    const local = (t) => Math.round((Date.parse(t.slice(0, 19) + 'Z') - day) / MIN);
+    return Object.assign(out, { rise: local(rise), set: local(set), length: length * 1000 });
   }
 
   // ---------- Formatting ----------
@@ -92,7 +97,7 @@
 
   // Change between two days with any clock change taken out, so it shows what the sun is doing
   function diff(a, b) {
-    if (!a || !b) return null;
+    if (!a || !b || a.missing || b.missing) return null;
     const clocks = Math.round((b.offset - a.offset) / MIN);
     return {
       clocks,
@@ -124,7 +129,8 @@
 
   function step(n) {
     if (ui.range === NEXT30) {
-      const t = new Date(todayAt(ui.loc.timezone));
+      if (!ui.today) return;
+      const t = new Date(ui.today);
       ui.range = monthKey(t.getUTCFullYear(), t.getUTCMonth() + (n > 0 ? 1 : 0));
     } else {
       const [y, m] = ui.range.split('-').map(Number);
@@ -134,51 +140,77 @@
   }
 
   // ---------- Rendering ----------
-  function render() {
-    const loc = ui.loc, tz = loc && loc.timezone;
+  function status(msg, retry) {
+    $('#sunStatus').classList.toggle('hidden', !msg);
+    $('#sunStatusText').textContent = msg || '';
+    $('#sunRetry').classList.toggle('hidden', !retry);
+  }
+
+  async function render() {
+    const loc = ui.loc, mine = ++turn;
     $('#sunCity').textContent = [loc.name, loc.admin1 !== loc.name && loc.admin1].filter(Boolean).join(', ') + ' ▾';
-    $('#sunBody').classList.toggle('hidden', !tz);
-    if (!tz) return; // the time zone arrives with the forecast, which calls show() again
+    fillRange(todayAt(Intl.DateTimeFormat().resolvedOptions().timeZone)); // the phone's date until the place's is known
+    const wait = setTimeout(() => { if (mine === turn) { $('#sunBody').classList.add('hidden'); status('Loading sunrise times…'); } }, 150);
+    try {
+      const { tz } = await blockFor(loc, Date.now());
+      const today = todayAt(tz);
+      let start = today, count = 30;
+      if (ui.range !== NEXT30) {
+        const [y, m] = ui.range.split('-').map(Number);
+        start = Date.UTC(y, m - 1, 1);
+        count = Math.round((Date.UTC(y, m, 1) - start) / DAY);
+      }
+      const [now, days] = await Promise.all([
+        loadDays(loc, today - DAY, today),
+        loadDays(loc, start - DAY, start + (count - 1) * DAY), // [0] is the day before
+      ]);
+      if (mine !== turn) return; // a newer place or month was picked
+      ui.today = today;
+      draw(today, now, days);
+      $('#sunBody').classList.remove('hidden');
+      status('');
+    } catch (e) {
+      console.error(e);
+      if (mine !== turn) return;
+      $('#sunBody').classList.add('hidden');
+      status('Couldn\'t load sunrise times. Check your connection and try again.', true);
+    } finally { clearTimeout(wait); }
+  }
 
-    const today = todayAt(tz);
-    fillRange(today);
-    let start = today, count = 30;
-    if (ui.range !== NEXT30) {
-      const [y, m] = ui.range.split('-').map(Number);
-      start = Date.UTC(y, m - 1, 1);
-      count = Math.round((Date.UTC(y, m, 1) - start) / DAY);
-    }
-    const days = Array.from({ length: count + 1 }, (_, i) => sunDay(start + (i - 1) * DAY, loc, tz)); // [0] is the day before
-
-    renderToday(sunDay(today, loc, tz), diff(sunDay(today - DAY, loc, tz), sunDay(today, loc, tz)));
+  const NONE = { clocks: 0, rise: null, set: null, length: null };
+  function draw(today, now, days) {
+    renderToday(now[1], diff(now[0], now[1]) || NONE);
     renderSummary(days.slice(1));
 
     $('#sunRows').innerHTML = days.slice(1).map((d, i) => {
-      const c = diff(days[i], d);
+      const c = diff(days[i], d) || NONE;
       const clocks = c.clocks ? `<tr class="sun-clocks"><td colspan="4">🕐 Clocks go ${c.clocks > 0 ? 'forward' : 'back'} ${mins(c.clocks)}</td></tr>` : '';
       const name = `<th scope="row">${date(d.day, { weekday: 'short' })} ${date(d.day, { day: 'numeric' })}${ui.range === NEXT30 ? ' ' + date(d.day, { month: 'short' }) : ''}${d.day === today ? '<small>Today</small>' : ''}</th>`;
       const time = (m, ch) => `<td><b>${clock(m)}</b><small>${ch == null ? '&nbsp;' : shift(ch)}</small></td>`;
+      if (d.missing) return `<tr>${name}<td colspan="3">No data</td></tr>`;
       const body = d.polar
         ? `<td colspan="2">${d.polar === 'up' ? 'Sun up all day' : 'Sun doesn’t rise'}</td>`
         : time(d.rise, c.rise) + time(d.set, c.set);
-      return `${clocks}<tr class="${d.day === today ? 'today' : ''}">${name}${body}<td><b>${hm(d.length)}</b><small class="${tone(Math.round(c.length / 1000))}">${lengthChange(c.length)}</small></td></tr>`;
+      return `${clocks}<tr class="${d.day === today ? 'today' : ''}">${name}${body}<td><b>${hm(d.length)}</b><small class="${tone(Math.round((c.length || 0) / 1000))}">${c.length == null ? '' : lengthChange(c.length)}</small></td></tr>`;
     }).join('');
   }
 
   function renderToday(d, c) {
     const stat = (k, v, n) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="k">${n}</div></div>`;
-    const stats = d.polar
+    const stats = d.missing ? '<p class="muted">No data for today.</p>' : d.polar
       ? `<p class="muted">${d.polar === 'up' ? 'The sun is up all day.' : 'The sun doesn’t rise today.'}</p>`
       : `<div class="stats sun-stats">
           ${stat('🌅 Sunrise', clock(d.rise), c.rise == null ? '' : shift(c.rise))}
           ${stat('🌇 Sunset', clock(d.set), c.set == null ? '' : shift(c.set))}
-          ${stat('☀️ Daylight', hm(d.length), lengthChange(c.length))}
+          ${stat('☀️ Daylight', hm(d.length), c.length == null ? '' : lengthChange(c.length))}
         </div>`;
     $('#sunToday').innerHTML = `<h2>Today, ${date(d.day, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>${stats}`;
   }
 
   function renderSummary(days) {
     const a = days[0], b = days[days.length - 1], c = diff(a, b);
+    $('#sunSummary').classList.toggle('hidden', !c);
+    if (!c) return;
     const dm = (d) => date(d.day, { day: 'numeric', month: 'short' });
     const len = Math.round(c.length / MIN);
     const parts = [];
@@ -192,6 +224,7 @@
   $('#sunRange').addEventListener('change', (e) => { ui.range = e.target.value; render(); });
   $('#sunPrev').addEventListener('click', () => step(-1));
   $('#sunNext').addEventListener('click', () => step(1));
+  $('#sunRetry').addEventListener('click', render);
 
-  window.SunwiseSun = { show(loc) { ui.loc = loc; render(); }, sunDay };
+  window.SunwiseSun = { show(loc) { ui.loc = loc; render(); } };
 })();

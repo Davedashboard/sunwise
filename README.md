@@ -21,6 +21,8 @@ There's no public BBC Weather API (it was retired years ago). This app uses **[O
 - Geocoding API for place search
 - [Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api) (ERA5 reanalysis) for the History tab — 1940 to about 5 days ago
 
+The Sunrise tab uses the [SunriseSunset.io API](https://sunrisesunset.io/api/): free, no key, up to 365 days per request. It requires a visible link back, shown under the table.
+
 The Map tab uses [Leaflet](https://leafletjs.com/) (loaded from cdnjs the first time the tab opens) with the standard OpenStreetMap tiles (no API key; darkened with a CSS filter in dark mode). Pins that would overlap are hidden, keeping the bigger place. Weather for all visible pins is fetched in one Open-Meteo request and cached for 30 minutes.
 
 Licence: CC BY 4.0. Attribution is shown in the footer. The free tier is for **non-commercial** use. Commercial use needs a paid Open-Meteo plan.
@@ -76,7 +78,7 @@ index.html     – layout and the three views
 styles.css     – styling (light and dark mode)
 app.js         – API calls, rendering, burn-time calculation
 map.js         – Map tab: Leaflet map, built-in list of cities/towns, batched weather for visible pins
-sun.js         – Sunrise tab: sunrise, sunset and day length for any month, calculated on the device (NOAA solar equations)
+sun.js         – Sunrise tab: sunrise, sunset and day length for any month, from the sunrisesunset.io API (cached on the device)
 manifest.json  – PWA manifest
 icon.svg       – app icon
 ```

@@ -305,3 +305,5 @@ body.map-mode main { padding: 0; }
 .sun-table tr.today th small { color: var(--accent); font-weight: 700; }
 .sun-clocks td { font-size: .8rem; font-weight: 600; background: var(--bg); }
 @media (prefers-color-scheme: dark) { .sun-table small.gain { color: #81c784; } .sun-table small.loss { color: #ffab7a; } }
+.sun-retry { margin-top: 12px; padding: 10px 18px; border: 0; border-radius: 12px; background: var(--accent); color: #fff; font-weight: 700; }
+.disclaimer a { color: inherit; }

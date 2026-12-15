@@ -541,7 +541,6 @@
       const data = await fetchForecast(loc);
       if (loc !== state.loc) return; // a different place was picked while this was loading
       state.data = data;
-      if (data.timezone && loc.timezone !== data.timezone) { loc.timezone = data.timezone; store.set('loc', loc); }
       state.dayIdx = Math.min(state.dayIdx, state.data.daily.time.length - 1);
       setStatus('');
       render();
@@ -615,7 +614,7 @@
   results.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-i]'); if (!btn) return;
     const r = lastResults[+btn.dataset.i];
-    chooseLoc({ name: r.name, admin1: r.admin1, country: r.country, latitude: r.latitude, longitude: r.longitude, timezone: r.timezone });
+    chooseLoc({ name: r.name, admin1: r.admin1, country: r.country, latitude: r.latitude, longitude: r.longitude });
   });
 
   $('#geoBtn').addEventListener('click', () => {

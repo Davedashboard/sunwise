@@ -514,9 +514,10 @@
   }
 
   function render() {
-    $('#dayStripWrap').classList.toggle('hidden', ['history', 'map', 'top'].includes(state.view));
+    $('#dayStripWrap').classList.toggle('hidden', ['history', 'map', 'top', 'sun'].includes(state.view));
     if (state.view === 'history') { renderHistory(); return; }
     if (state.view === 'map' || state.view === 'top') { $('#locName').textContent = locLabel(state.loc); return; }
+    if (state.view === 'sun') { $('#locName').textContent = locLabel(state.loc); window.SunwiseSun.show(state.loc); return; }
     if (!state.data) return;
     $('#locName').textContent = locLabel(state.loc);
     renderDayStrip();
@@ -534,13 +535,19 @@
   async function load() {
     $('#locName').textContent = locLabel(state.loc);
     setStatus('Loading forecast…');
+    if (state.view === 'sun') render();
+    const loc = state.loc;
     try {
-      state.data = await fetchForecast(state.loc);
+      const data = await fetchForecast(loc);
+      if (loc !== state.loc) return; // a different place was picked while this was loading
+      state.data = data;
+      if (data.timezone && loc.timezone !== data.timezone) { loc.timezone = data.timezone; store.set('loc', loc); }
       state.dayIdx = Math.min(state.dayIdx, state.data.daily.time.length - 1);
       setStatus('');
       render();
     } catch (e) {
       console.error(e);
+      if (loc !== state.loc) return;
       setStatus('Couldn\'t load the forecast. Check your connection and try again.');
     }
   }
@@ -549,7 +556,7 @@
   function switchView(v) {
     state.view = v;
     document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.view === v));
-    ['weather', 'uv', 'safety', 'history', 'map', 'top'].forEach((k) => $('#view-' + k).classList.toggle('hidden', k !== v));
+    ['weather', 'uv', 'safety', 'history', 'map', 'top', 'sun'].forEach((k) => $('#view-' + k).classList.toggle('hidden', k !== v));
     render();
     if (v === 'history') loadHistory();
     if (v === 'top' && window.SunwiseTop) window.SunwiseTop.show();
@@ -582,6 +589,7 @@
 
   $('#locChip').addEventListener('click', () => openSheet(state.view === 'history' ? 'history' : 'forecast'));
   $('#histCity').addEventListener('click', () => openSheet('history'));
+  $('#sunCity').addEventListener('click', () => openSheet('forecast'));
   $('#histDate').addEventListener('change', (e) => { if (e.target.value) { hist.start = e.target.value; loadHistory(); } });
   $('#histStrip').addEventListener('click', (e) => {
     const btn = e.target.closest('.day'); if (!btn) return;
@@ -607,7 +615,7 @@
   results.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-i]'); if (!btn) return;
     const r = lastResults[+btn.dataset.i];
-    chooseLoc({ name: r.name, admin1: r.admin1, country: r.country, latitude: r.latitude, longitude: r.longitude });
+    chooseLoc({ name: r.name, admin1: r.admin1, country: r.country, latitude: r.latitude, longitude: r.longitude, timezone: r.timezone });
   });
 
   $('#geoBtn').addEventListener('click', () => {

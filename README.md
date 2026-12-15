@@ -5,6 +5,7 @@ A lightweight, mobile-first web app with:
 - **Weather**: current conditions, a 14-day forecast strip, and hour-by-hour detail for any day
 - **UV index**: peak UV per day, an hourly UV chart (actual vs clear-sky), and the time window when protection is needed
 - **Sun safety**: pick your skin type (Fitzpatrick I–VI) to get an estimated time-to-burn and what to do about it
+- **Sunrise & sunset**: pick a place and a month (or the next 30 days) to see sunrise, sunset and day length for every day, with the change from the day before
 - **Map**: scroll and zoom around a map with weather pins on major cities (zoom in for smaller cities and towns). Pick a day along the top to see that day's weather on every pin. Tap a pin, or anywhere on the map, for a 7-day forecast, then jump to the full 14-day forecast and UV for that place
 - **History**: pick a city and a start date to see what the weather actually was for that day and the 9 days after, with an illustrated picture of each day (sun, cloud, rain, storm, snow or fog)
 
@@ -75,6 +76,7 @@ index.html     – layout and the three views
 styles.css     – styling (light and dark mode)
 app.js         – API calls, rendering, burn-time calculation
 map.js         – Map tab: Leaflet map, built-in list of cities/towns, batched weather for visible pins
+sun.js         – Sunrise tab: sunrise, sunset and day length for any month, calculated on the device (NOAA solar equations)
 manifest.json  – PWA manifest
 icon.svg       – app icon
 ```

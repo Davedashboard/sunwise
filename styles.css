@@ -282,3 +282,26 @@ body.map-mode main { padding: 0; }
 .top-big { font-size: 1.5rem; font-weight: 800; white-space: nowrap; }
 .top-big small { font-size: .7rem; color: var(--muted); font-weight: 600; }
 .top-uv { font-size: .9rem; font-weight: 800; color: #fff; border-radius: 999px; padding: 5px 10px; white-space: nowrap; }
+
+/* Sunrise & sunset */
+.tab { min-width: 0; }
+.sun-form { display: grid; gap: 10px; margin-top: 10px; }
+.sun-form label { display: flex; flex-direction: column; gap: 4px; font-size: .78rem; color: var(--muted); }
+.sun-month { display: grid; grid-template-columns: 44px 1fr 44px; gap: 8px; }
+.sun-step { border: 1px solid var(--line); border-radius: 12px; background: var(--bg); font-size: 1.4rem; line-height: 1; min-height: 44px; }
+.sun-step:disabled { opacity: .35; }
+.sun-stats { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sun-stats .v { font-size: 1.15rem; }
+.sun-span { font-size: .8rem; color: var(--muted); margin: 2px 0; }
+#sunSummary { line-height: 1.6; }
+.sun-table-card { padding: 4px 8px; }
+.sun-table { width: 100%; border-collapse: collapse; font-size: .92rem; font-variant-numeric: tabular-nums; }
+.sun-table th, .sun-table td { text-align: left; padding: 8px 6px; border-top: 1px solid var(--line); vertical-align: top; }
+.sun-table thead th { border-top: 0; font-size: .75rem; color: var(--muted); font-weight: 600; }
+.sun-table tbody th { font-weight: 600; white-space: nowrap; }
+.sun-table small { display: block; font-size: .72rem; font-weight: 500; color: var(--muted); }
+.sun-table small.gain { color: #2e7d32; } .sun-table small.loss { color: #b3541e; }
+.sun-table tr.today > * { background: var(--bg); }
+.sun-table tr.today th small { color: var(--accent); font-weight: 700; }
+.sun-clocks td { font-size: .8rem; font-weight: 600; background: var(--bg); }
+@media (prefers-color-scheme: dark) { .sun-table small.gain { color: #81c784; } .sun-table small.loss { color: #ffab7a; } }

@@ -130,12 +130,41 @@
       <p class="disclaimer">Ranks a fixed list of cities and holiday spots, not every town. "Best weather" scores sunshine, chance of rain and warmth (warm-but-not-scorching scores highest). Forecasts further ahead are less certain.</p>
     </section>
 
+    <!-- SUNRISE & SUNSET -->
+    <section id="view-sun" class="view hidden">
+      <div class="card">
+        <h2>Sunrise &amp; sunset</h2>
+        <div class="sun-form">
+          <label>Place
+            <button id="sunCity" class="hist-input hist-city" type="button">Choose place ▾</button>
+          </label>
+          <div class="sun-month">
+            <button id="sunPrev" class="sun-step" type="button" aria-label="Previous month">‹</button>
+            <select id="sunRange" class="hist-input" aria-label="Month"></select>
+            <button id="sunNext" class="sun-step" type="button" aria-label="Next month">›</button>
+          </div>
+        </div>
+      </div>
+      <div id="sunBody" class="hidden">
+        <div id="sunToday" class="card"></div>
+        <div id="sunSummary" class="card"></div>
+        <div class="card sun-table-card">
+          <table class="sun-table">
+            <thead><tr><th scope="col">Day</th><th scope="col">Sunrise</th><th scope="col">Sunset</th><th scope="col">Daylight</th></tr></thead>
+            <tbody id="sunRows"></tbody>
+          </table>
+        </div>
+        <p class="disclaimer">Local time at the place. The small print is the change from the day before, leaving out any clock change. Times are calculated for a flat horizon, so hills and buildings can make them differ by a few minutes.</p>
+      </div>
+    </section>
+
     <div id="status" class="status hidden"></div>
   </main>
 
   <nav class="tabbar">
     <button class="tab active" data-view="weather"><span>🌦️</span>Weather</button>
     <button class="tab" data-view="uv"><span>🔆</span>UV index</button>
+    <button class="tab" data-view="sun"><span>🌅</span>Sunrise</button>
     <button class="tab" data-view="map"><span>🗺️</span>Map</button>
     <button class="tab" data-view="top"><span>🏆</span>Top spots</button>
     <button class="tab" data-view="safety"><span>🧴</span>Sun safety</button>
@@ -144,6 +173,7 @@
 
   <footer class="credit">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0)</footer>
 
+  <script src="sun.js"></script>
   <script src="app.js"></script>
   <script src="map.js"></script>
   <script src="finder.js"></script>
